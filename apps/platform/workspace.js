@@ -1,4 +1,5 @@
 import { exploreLink } from './exploration.js';
+import { demoFiles, demoFileUrl, hasDemoDocuments } from './studio/demo-files.js';
 const cases = [
   ['Circulação', 'Largura de passagem no corredor e no marco da porta P10.'],
   ['Rota de saída', 'Duas portas sucessivas e seus eixos deslocados no vestíbulo.'],
@@ -18,9 +19,34 @@ export function projectOverview() {
 }
 
 export function clinicPage() {
+  const documents = hasDemoDocuments();
   return `<header class="clinic-cover"><img src="./clinica/assets/recepcao.png" alt="Recepção da Clínica ÁUREA"><div><small>Vila Velha · Espírito Santo</small><h1>Clínica ÁUREA</h1><p>Projeto de odontologia e estética</p></div></header>${projectFacts}
-    <div class="actions clinic-actions"><a class="button" href="${exploreLink('aurea')}">Explorar a clínica em 3D</a><a href="#inspecoes">Registrar inspeção</a><a href="#studio">Preparar no Studio →</a></div>
+    <div class="actions clinic-actions">${documents ? '<button class="secondary" type="button" data-clinic-docs>Arquivos-base</button>' : ''}<a class="button" href="${exploreLink('aurea')}">Explorar a clínica em 3D</a><a href="#inspecoes">Registrar inspeção</a><a href="#studio">Preparar no Studio →</a></div>
+    ${documents ? `<section class="panel" id="clinic-documents" aria-labelledby="clinic-documents-title"><h2 id="clinic-documents-title" tabindex="-1">Arquivos-base do projeto</h2>
+      <p>Documentação derivada da Clínica ÁUREA V03, verificada contra o inventário da Etapa 6.</p>
+      ${demoFiles.map(file => `<details class="clinic-document"><summary>${file.title}</summary>
+        <p>PDF · V03 · ${file.description}</p>
+        <div class="actions"><button type="button" class="secondary" data-pdf="${file.name}">Visualizar</button>
+        <a href="${demoFileUrl(file)}" target="_blank" rel="noopener">Ampliar em nova aba</a>
+        <a href="${demoFileUrl(file)}" download>Baixar PDF</a></div>
+        <div class="clinic-pdf"></div></details>`).join('')}
+      <p><a href="${exploreLink('aurea')}">Abrir o modelo correspondente</a></p></section>` : ''}
     <h2>Casos disponíveis</h2><div class="case-grid">${cases.map(([name, description], i) => `<a class="case" href="${exploreLink('aurea','R0'+(i+1))}"><img src="./media/r0${i+1}.webp" alt=""><div><small>R0${i+1} · Ficha de inspeção</small><h3>${name}</h3><p>${description}</p></div></a>`).join('')}</div>`;
+}
+
+export function bindClinicDocuments(root) {
+  const open = root.querySelector('[data-clinic-docs]');
+  if (!open) return;
+  open.onclick = () => root.querySelector('#clinic-documents-title').focus();
+  for (const button of root.querySelectorAll('[data-pdf]')) {
+    button.onclick = () => {
+      const file = demoFiles.find(item => item.name === button.dataset.pdf);
+      const frame = document.createElement('iframe');
+      frame.src = demoFileUrl(file) + '#view=FitH';
+      frame.title = file.title;
+      button.closest('details').querySelector('.clinic-pdf').replaceChildren(frame);
+    };
+  }
 }
 
 export function serviceName(state) {

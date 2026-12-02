@@ -1,5 +1,5 @@
 import { exploreLink, viewerBar } from '../exploration.js';
-import { demoFiles, validateDemoFile } from './demo-files.js';
+import { demoFiles, demoFileUrl, hasDemoDocuments, validateDemoFile } from './demo-files.js';
 import { checkClinicResources, loadClinic } from './clinic-session.js';
 
 const cases = ['Circulação', 'Rota de saída', 'Acessibilidade', 'Janela e pilar', 'Tubulação e viga'];
@@ -35,6 +35,7 @@ const template = `<div class="studio" aria-live="off">
       <p class="studio-feedback" role="status" hidden></p>
       <div class="actions">
         <button type="button" data-studio-action="import" disabled>Preparar demonstração</button>
+        ${hasDemoDocuments() ? '<button type="button" class="secondary" data-studio-action="base">Utilizar arquivos demonstrativos</button>' : ''}
         <button type="button" class="secondary" data-studio-action="clear" hidden>Limpar seleção</button>
       </div>
     </section>
@@ -178,6 +179,26 @@ export function mountStudio(screen) {
     void validateSelection();
   }
 
+  async function useDemoFiles(button) {
+    button.disabled = true;
+    const baseline = validation;
+    message('Carregando os arquivos-base da Clínica ÁUREA…');
+    try {
+      const bundled = await Promise.all(demoFiles.map(async entry => {
+        const response = await fetch(demoFileUrl(entry));
+        if (!response.ok) throw new Error('PDF indisponível');
+        return new File([await response.blob()], entry.name, {type:'application/pdf'});
+      }));
+      if (baseline !== validation || !button.isConnected) return;
+      files = bundled;
+      await validateSelection();
+    } catch {
+      message('Os arquivos-base estão indisponíveis. Tente novamente ou selecione os PDFs oficiais.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function setStage(completed, detail) {
     find('.studio-progress progress').value = completed;
     for (const [index, item] of Array.from(studio.querySelectorAll('.studio-steps li')).entries()) {
@@ -277,6 +298,9 @@ export function mountStudio(screen) {
   studio.addEventListener('click', event => {
     const control = event.target.closest('[data-studio-action]');
     switch (control?.dataset.studioAction) {
+      case 'base':
+        void useDemoFiles(control);
+        break;
       case 'remove':
         files = files.filter((_, index) => index !== Number(control.dataset.index));
         void validateSelection();

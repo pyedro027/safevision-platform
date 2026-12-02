@@ -1,6 +1,8 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 import { buildQuest } from './build-quest.mjs';
+import { demoFiles } from '../apps/platform/studio/demo-files.js';
 
 const root = new URL('../', import.meta.url);
 const path = (name) => new URL(name, root);
@@ -40,6 +42,20 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 if (!questOnly) await cp(source, output, { recursive: true });
 else await cp(path('apps/platform/viewer-interior.css'),path('dist/viewer-interior.css'));
+if (!questOnly && process.env.SAFEVISION_DEMO_PDF_DIR) {
+  const folder = new URL('arquivos-base/', output);
+  await mkdir(folder, {recursive:true});
+  for (const entry of demoFiles) {
+    const pdf = await readFile(resolve(process.env.SAFEVISION_DEMO_PDF_DIR, entry.name));
+    if (pdf.length !== entry.bytes || createHash('sha256').update(pdf).digest('hex') !== entry.sha256) {
+      throw new Error('PDF fora do inventário da Etapa 6: ' + entry.name);
+    }
+    await writeFile(new URL(entry.name, folder), pdf);
+  }
+  const entry = new URL('index.html', output);
+  const html = await readFile(entry, 'utf8');
+  await writeFile(entry, html.replace('<head>', '<head><meta name="safevision-arquivos-base" content="v03">'));
+}
 await cp(path('apps/viewer/'), path('dist/clinica/'), { recursive: true });
 const inventory = JSON.parse(await readFile(path('docs/inventario-versao-c.json'), 'utf8'));
 for (const entry of inventory.files) {
