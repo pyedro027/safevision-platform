@@ -19,7 +19,8 @@
       "feature/inspection-cloud-sync-v1": false,
       "feature/accounts-projects-v2": false,
       "feature/demonstration-edition-v1": false,
-      "hotfix/quest2-webxr": false
+      "hotfix/quest2-webxr": false,
+      "hotfix/quest2-render-pipeline-v2": false
     }
   }
 }

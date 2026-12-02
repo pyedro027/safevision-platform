@@ -3,7 +3,7 @@ import { guideActive, guideChrome, showPresentation } from './presentation.js';
 import { projectData } from './project-data.js';
 import { projectsPage, projectDetail, projectResults, versionList, escapeText as escape } from './projects.js';
 import { mountInspection } from './inspection.js';
-import { projectOverview, studioEntry, clinicPage, settingsPage, navigation, serviceName } from './workspace.js';
+import { projectOverview, studioEntry, clinicPage, bindClinicDocuments, settingsPage, navigation, serviceName } from './workspace.js';
 navigation();
 import { mountStudio } from './studio/studio.js';
 
@@ -184,7 +184,10 @@ function render() {
     }
   }
   if (route === 'conta') screen.innerHTML = '<div class="account-layout accounts-v2"><div>' + account() + '</div><aside class="account-art"><img src="./clinica/assets/recepcao.png" alt="Recepção da Clínica ÁUREA"><a href="#aurea">Explorar a Clínica ÁUREA →</a></aside></div>';
-  if (route === 'aurea') screen.innerHTML = clinicPage();
+  if (route === 'aurea') {
+    screen.innerHTML = clinicPage();
+    bindClinicDocuments(screen);
+  }
   if (route === 'configuracoes') screen.innerHTML = heading('Configurações', 'Consulte os recursos e as condições desta execução.') + settingsPage(state);
 }
 

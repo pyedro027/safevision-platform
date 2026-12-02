@@ -1,0 +1,94 @@
+{
+  "published": {
+    "frame": {
+      "ms": 4768,
+      "event": "first-scene-frame",
+      "eyes": 2,
+      "tracked": true,
+      "referenceSpace": "r",
+      "layerPresent": true,
+      "framebufferPresent": false,
+      "antialias": true,
+      "compositionLayers": 0,
+      "finiteProjections": true,
+      "camera": "webxr",
+      "layerType": "ii",
+      "webgl": 2,
+      "width": 1280,
+      "height": 720,
+      "viewports": [
+        {
+          "eye": "left",
+          "width": 640,
+          "height": 720
+        },
+        {
+          "eye": "right",
+          "width": 640,
+          "height": 720
+        }
+      ],
+      "activeMeshes": 7
+    },
+    "options": {
+      "framebufferScaleFactor": 0.65
+    },
+    "meshes": [
+      "QA_PISO",
+      "QA_VERMELHO",
+      "QA_AZUL",
+      "controller-0-tracked-pointer-left-pointer",
+      "controller-0-tracked-pointer-left-grip",
+      "controller-1-tracked-pointer-right-pointer",
+      "controller-1-tracked-pointer-right-grip"
+    ]
+  },
+  "previous": {
+    "frame": {
+      "ms": 3552,
+      "event": "first-scene-frame",
+      "eyes": 2,
+      "tracked": true,
+      "referenceSpace": "r",
+      "layerPresent": true,
+      "framebufferPresent": false,
+      "antialias": false,
+      "compositionLayers": 0,
+      "finiteProjections": true,
+      "camera": "webxr",
+      "layerType": "ii",
+      "webgl": 2,
+      "width": 1280,
+      "height": 720,
+      "viewports": [
+        {
+          "eye": "left",
+          "width": 640,
+          "height": 720
+        },
+        {
+          "eye": "right",
+          "width": 640,
+          "height": 720
+        }
+      ],
+      "activeMeshes": 7
+    },
+    "options": {
+      "framebufferScaleFactor": 0.65,
+      "antialias": false,
+      "depth": true,
+      "stencil": true,
+      "alpha": false
+    },
+    "meshes": [
+      "QA_PISO",
+      "QA_VERMELHO",
+      "QA_AZUL",
+      "controller-0-tracked-pointer-left-pointer",
+      "controller-0-tracked-pointer-left-grip",
+      "controller-1-tracked-pointer-right-pointer",
+      "controller-1-tracked-pointer-right-grip"
+    ]
+  }
+}

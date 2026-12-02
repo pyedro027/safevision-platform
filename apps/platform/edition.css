@@ -24,3 +24,7 @@ body[data-presenting] #account-link {font-size:0}body[data-presenting] #account-
 body[data-presenting] .work-grid .panel .project-list {display:none}
 @media(max-width:690px){.guide-cover{grid-template-columns:1fr}.guide-cover img{min-height:0;height:160px}.viewer-bar{padding:8px;gap:5px}.viewer-tools button{font-size:.8rem;padding:4px 7px}.viewer-shell iframe,.studio-frame iframe{height:max(55dvh,440px)}}
 @media print{.return-guide{display:none!important}}
+
+.clinic-document { margin-block: 1rem; }
+.clinic-document summary { cursor: pointer; font-weight: 650; }
+.clinic-pdf iframe { width: 100%; height: min(75vh, 56rem); border: 1px solid #cad8d2; margin-block-start: 1rem; }
