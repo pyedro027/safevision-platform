@@ -57,13 +57,19 @@ O build de ensaio aceita `SAFEVISION_DEMO_PDF_DIR`, confere o inventário e disp
 
 O ensaio de motor verificou seis cenários, incluindo zona neutra, limitação de passo, mapeamento XR e colisor F060. Em Chrome e Meta IWER foram verificados sessão estéreo, pose, movimento da câmera, giro virtual, menu pelo grip, saída, reentrada e recuperação de recusa ou interrupção. O emulador não expõe framebuffer nativo. A QA documental verificou abertura na plataforma, links de download e seus hashes, ida e volta do modelo e reconhecimento pelo Studio.
 
+O A/B HTTPS dos cubos apresentou, em ambos os perfis emulados, duas projeções finitas, viewports de 640 × 720 por olho, piso e os dois cubos na lista de malhas ativas. O runtime emulado relatou antialias ligado no perfil V03 e desligado no anterior. Isso demonstra que a opção foi recebida e que ambos os perfis processaram a cena no emulador. [Evidência A/B](evidencias-quest2/recuperacao-cubos-https.json).
+
+No próprio endereço de recuperação, o ensaio da clínica confirmou 66 renders em 650 ms com suspensão e documento oculto induzidos, três sessões, mudança efetiva de pose e orientação, recuperação de falhas e navegação touch sem XR. [Diagnóstico do ensaio HTTPS](evidencias-quest2/recuperacao-clinica-https.json).
+
 ## J. Integridade e preservação
 
-42/42 arquivos protegidos e sete segmentos recompostos para 113.018.368 bytes, SHA-256 `911f6af402a19aca8b6825ab6df840b56d3100089cbb69e4c0d4a705588402f0`. O diff dos diretórios `apps/viewer` e `supabase` está vazio. O candidato isolado não serve a configuração de conta ou os PDFs. Nenhuma migração, Auth ou política RLS foi alterada.
+42/42 arquivos protegidos verificados por HTTPS e sete segmentos recompostos para 113.018.368 bytes, SHA-256 `911f6af402a19aca8b6825ab6df840b56d3100089cbb69e4c0d4a705588402f0`. O diff dos diretórios `apps/viewer` e `supabase` está vazio. O candidato isolado não serve a configuração de conta ou os PDFs. Nenhuma migração, Auth ou política RLS foi alterada. [Integridade HTTPS](evidencias-quest2/integridade-recuperacao-https.json).
 
 ## K. Acesso
 
-Abra [o endereço principal da homologação](https://safevision-quest2-recovery.vercel.app/vr/index.html). Se necessário, use [Piso e cubos](https://safevision-quest2-recovery.vercel.app/vr/index.html?scene=cubes) ou [Camada do candidato anterior](https://safevision-quest2-recovery.vercel.app/vr/index.html?target=previous). O teste de cubos aceita as duas configurações e permite comparar opções de camada sem alternar o conteúdo. A documentação foi ensaiada localmente em [Clínica ÁUREA](http://127.0.0.1:4181/#aurea).
+Abra [o endereço principal da homologação](https://safevision-quest2-recovery.vercel.app/vr/index.html). Se necessário, use [Piso e cubos](https://safevision-quest2-recovery.vercel.app/vr/index.html?scene=cubes) ou [Camada do candidato anterior](https://safevision-quest2-recovery.vercel.app/vr/index.html?target=previous). O teste de cubos aceita as duas configurações e permite comparar opções de camada sem alternar o conteúdo. Para a documentação local no Windows, execute [ABRIR_ENSAIO_DOCUMENTAL.cmd](../scripts/ABRIR_ENSAIO_DOCUMENTAL.cmd), mantenha a janela aberta e acesse [Clínica ÁUREA](http://127.0.0.1:4181/#aurea).
+
+Branch `hotfix/quest2-render-pipeline-v2`, [PR #15 em rascunho](https://github.com/pyedro027/safevision-platform/pull/15) baseado na branch do PR #14. O commit do deploy contém o mesmo código executado pelos ensaios WebXR. Os commits subsequentes acrescentam verificação, evidências e o roteiro local de ensaio.
 
 ## L. Aceite físico e contingência
 
