@@ -1,4 +1,5 @@
 import { prepareXR } from './xr.js';
+import { showDiagnosticScene } from './diagnostic-scene.js';
 
 const storageKey = 'safevision:quest:diagnostico:v1';
 const active = phase => ['ENTERING_XR', 'ACTIVE_XR', 'EXITING_XR'].includes(phase);
@@ -27,6 +28,9 @@ export function installQuestEntry(app, quality) {
   const copy = document.getElementById('questCopy');
   const output = document.getElementById('questOutput');
   const B = window.BABYLON;
+  const options = new URLSearchParams(location.search);
+  const cubes = options.get('scene') === 'cubes';
+  const previousTarget = options.get('target') === 'previous';
   const tasks = new AbortController();
   let previous;
   try {
@@ -36,7 +40,9 @@ export function installQuestEntry(app, quality) {
   } catch {}
   const policy = document.permissionsPolicy ?? document.featurePolicy;
   const report = {version:'V1.0.0-DEMO · Quest 2',commit:document.documentElement.dataset.release,babylon:B.Engine.Version,
-    scene:'Clínica ÁUREA V03', secure:isSecureContext, webxr:!!navigator.xr,
+    scene:cubes ? 'Piso e cubos (GLB carregado)' : 'Clínica ÁUREA V03',
+    target:previousTarget ? 'candidato anterior' : 'opções da V03 publicada',
+    browser:navigator.userAgent.slice(0, 256), secure:isSecureContext, webxr:!!navigator.xr,
     policy:policy?.allowsFeature('xr-spatial-tracking') ?? null, events:[]};
   let phase = 'LOADING', instance, busy = false, ending = false, disposed = false;
   let failure, wasBackground, observedSession, lastRender = 0, lastSample = 0, submitted = 0;
@@ -116,6 +122,10 @@ export function installQuestEntry(app, quality) {
     }
   }
   app.quest = { get phase(){return phase;}, record, show, fail,
+    layerOptions(scale) {
+      const common = {framebufferScaleFactor:scale};
+      return previousTarget ? {...common, antialias:false, depth:true, stencil:true, alpha:false} : common;
+    },
     recoverGlobalFailure() {
       if (!active(phase)) return false;
       fail('global-render-failure');
@@ -134,6 +144,12 @@ export function installQuestEntry(app, quality) {
   desktopQuality.onchange();
   document.querySelectorAll('[data-quality=xr]').forEach(select=>{ select.value = 'low'; });
   app.xrProfile = 'low';
+  if (cubes) {
+    showDiagnosticScene(B, scene, nav.camera);
+    document.querySelector('#questPanel').setAttribute('aria-label','Diagnóstico com piso e cubos');
+    const link = document.querySelector('a[href$="target=previous"]');
+    if (link) link.href = '../../vr/index.html?scene=cubes&target=previous';
+  }
 
   function diagnostics() {
     // Keep the previous page's diagnostic after a restart, unless this page has made a new attempt.
@@ -247,10 +263,14 @@ export function installQuestEntry(app, quality) {
           record('first-scene-frame',{eyes:camera.rigCameras.length,
             tracked:!!pose, referenceSpace:manager.referenceSpace?.constructor?.name,
             layerPresent:!!layer || !!observedSession.renderState?.layers?.length,
+            framebufferPresent:!!layer?.framebuffer, antialias:layer?.antialias,
+            compositionLayers:observedSession.renderState?.layers?.length ?? 0,
+            finiteProjections:!!pose?.views.every(view=>Array.from(view.projectionMatrix).every(Number.isFinite)),
+            camera:camera.name, layerType:layer?.constructor?.name, webgl:engine.webGLVersion,
             width:layer?.framebufferWidth, height:layer?.framebufferHeight, viewports,
             activeMeshes:scene.getActiveMeshes().length});
           setPhase('ACTIVE_XR');
-          show('Clínica em VR. O analógico esquerdo move e o direito gira. Use o grip para abrir o painel.');
+          show('Cena processada. Confirme a imagem nos dois olhos. O analógico esquerdo move, o direito gira e o grip abre o painel.');
         } else if (lastRender-lastSample > 6500) {
           lastSample = lastRender;
           record('frames',{count:submitted,activeMeshes:scene.getActiveMeshes().length});
@@ -283,6 +303,7 @@ export function installQuestEntry(app, quality) {
     }
     failure = undefined;
     attempted = true;
+    record('attempt', {confirmation:'Imagem nas lentes aguarda confirmação física'});
     submitted = 0;
     lastSample = performance.now();
     busy = true;

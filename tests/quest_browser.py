@@ -145,6 +145,31 @@ def screen_without_webxr(browser,origin,route):
     page.close()
     return {"viewport":[430,932],"touch_navigation":True,"vr_button_hidden":True}
 
+def compare_targets(browser, origin, route):
+    results = {}
+    for target in ("published", "previous"):
+        page = browser.new_page()
+        emulator(page, origin)
+        page.goto(f"{origin}{route}?scene=cubes&target={target}", wait_until="domcontentloaded")
+        button = page.locator("#enterVR")
+        expect(button).to_be_enabled(timeout=150000)
+        button.click()
+        await_event(page, "first-scene-frame")
+        report = diagnostics(page)
+        first = next(item for item in report["events"] if item["event"] == "first-scene-frame")
+        assert first["eyes"] == 2 and first["framebufferPresent"] and first["finiteProjections"], first
+        meshes = page.evaluate("""() => __tourDebug.scene.getActiveMeshes().data
+          .slice(0,__tourDebug.scene.getActiveMeshes().length).map(m=>m.name)""")
+        assert {"QA_PISO", "QA_VERMELHO", "QA_AZUL"} <= set(meshes), meshes
+        options = page.evaluate("__tourDebug.quest.layerOptions(.65)")
+        assert options == ({"framebufferScaleFactor": .65} if target == "published" else {
+            "framebufferScaleFactor": .65, "antialias": False, "depth": True, "stencil": True, "alpha": False})
+        results[target] = {"frame": first, "options": options, "meshes": meshes}
+        page.evaluate("questSession.end()")
+        expect(button).to_be_enabled()
+        page.close()
+    return results
+
 def candidate(browser,origin,route="/vr/"):
     page=browser.new_page(viewport={"width":1240,"height":860})
     errors=[]
@@ -287,6 +312,7 @@ def main():
             route="/vr/index.html" if hosted else "/vr/"
             results["/vr/"]=candidate(browser,hosted or origin,route)
             results["screen_without_webxr"]=screen_without_webxr(browser,hosted or origin,route)
+            results["targets_with_cubes"]=compare_targets(browser,hosted or origin,route)
             (EVIDENCE/"quest-browser.json").write_text(json.dumps(results,ensure_ascii=False,indent=2)+"\n","utf8")
             print(json.dumps({k:v for k,v in results["/vr/"].items() if k!="diagnostic"}),flush=True)
             browser.close()
