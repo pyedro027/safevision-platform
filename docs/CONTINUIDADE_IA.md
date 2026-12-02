@@ -1,5 +1,11 @@
 # Continuidade para o próximo agente
 
+## Recuperação WebXR e arquivos-base · 02/12/2026
+
+Use [o candidato de recuperação](https://safevision-quest2-recovery.vercel.app/vr/index.html), commit publicado `06fda251e1ba29c9cc03ae538827164671eab5dc`. A V03 publicada no Sites apresentou imagem no Quest 2 físico. O primeiro candidato `3836a7c` apresentou preto nos dois olhos apesar do render registrado. O candidato de recuperação aplica as opções da camada da V03 e mantém o GLB, o painel e os controles atuais. O teste de piso e cubos compartilha o caminho XR. O Quest físico ainda precisa confirmar imagem, navegação sentada, menu e reentrada.
+
+O build local da Clínica ÁUREA já inclui os PDFs do inventário da Etapa 6, fornecidos via `SAFEVISION_DEMO_PDF_DIR`. O ambiente público do Quest é separado dos arquivos-base. A divulgação dos PDFs depende de autorização. [Relatório e roteiro de ensaio](RELATORIO_RECUPERACAO_WEBXR_E_DOCUMENTOS.md).
+
 ## WebXR no Quest 2 · 25/11/2026
 
 O candidato público da Clínica ÁUREA passou no ensaio emulado e aguarda uma tentativa física. Use [a entrada única do Quest](https://safevision-quest2.vercel.app/vr/index.html). Peça a visualização da clínica, giro da cabeça, movimento com o analógico esquerdo, rotação com o direito e saída. Em caso de falha, leia o diagnóstico que o titular copiar na própria página.
