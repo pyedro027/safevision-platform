@@ -157,7 +157,8 @@ def compare_targets(browser, origin, route):
         await_event(page, "first-scene-frame")
         report = diagnostics(page)
         first = next(item for item in report["events"] if item["event"] == "first-scene-frame")
-        assert first["eyes"] == 2 and first["framebufferPresent"] and first["finiteProjections"], first
+        assert first["eyes"] == 2 and first["layerPresent"] and first["finiteProjections"], first
+        assert {viewport["eye"] for viewport in first["viewports"] if viewport["width"] > 0} == {"left", "right"}, first
         meshes = page.evaluate("""() => __tourDebug.scene.getActiveMeshes().data
           .slice(0,__tourDebug.scene.getActiveMeshes().length).map(m=>m.name)""")
         assert {"QA_PISO", "QA_VERMELHO", "QA_AZUL"} <= set(meshes), meshes
