@@ -184,7 +184,7 @@ function render() {
       }
     }
   }
-  if (route === 'conta') screen.innerHTML = '<div class="account-layout accounts-v2"><div>' + account() + '</div><aside class="account-art"><img src="./clinica/assets/recepcao.png" alt="Recepção da Clínica ÁUREA"><a href="#aurea">Explorar a Clínica ÁUREA →</a></aside></div>';
+  if (route === 'conta') screen.innerHTML = '<div class="account-layout accounts-v2"><div>' + account() + '</div><aside class="account-art"><img src="./media/recepcao.webp" alt="Recepção da Clínica ÁUREA"><a href="#aurea">Explorar a Clínica ÁUREA →</a></aside></div>';
   if (route === 'aurea') {
     screen.innerHTML = clinicPage();
     bindClinicDocuments(screen);
@@ -510,11 +510,26 @@ addEventListener('hashchange', () => {
   render();
 });
 
+function loadAccountSdk() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = './vendor/supabase.js';
+    const timer = setTimeout(() => {
+      script.remove();
+      reject(new Error('Tempo de inicialização excedido.'));
+    }, 15000);
+    script.onload = () => { clearTimeout(timer); resolve(); };
+    script.onerror = () => { clearTimeout(timer); reject(new Error('Serviço de contas indisponível.')); };
+    document.head.append(script);
+  });
+}
+
 try {
-  const response = await fetch('./config.json', { cache: 'no-store' });
+  const response = await fetch('./config.json', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error('Configuração indisponível.');
   const config = await response.json();
   if (config.url && config.key) {
+    await loadAccountSdk();
     state.config = config;
     if (config.inspectionSync === true && ['127.0.0.1','localhost'].includes(new URL(config.url).hostname)) state.inspectionConfig = config;
     state.client = window.supabase.createClient(config.url, config.key, {

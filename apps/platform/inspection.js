@@ -150,8 +150,9 @@ export function mountInspection(screen, route, userId, client, config, temporary
     } catch { alert('O navegador bloqueou o armazenamento.'); }
   };
   root.innerHTML = '<p role="status">Carregando fichas oficiais…</p>';
+  const signal = AbortSignal.any([life.signal, AbortSignal.timeout(20000)]);
   Promise.all(codes.map(async id => {
-    const response = await fetch(`./clinica/WEB/data/fichas/${id}.json`, {signal:life.signal});
+    const response = await fetch(`./clinica/WEB/data/fichas/${id}.json`, {signal});
     if (!response.ok) throw Error('Ficha indisponível');
     const c = await response.json();
     if (c.codigo !== id || !['nome_risco','local','problema_identificado','sugestao_correcao'].every(k => typeof c[k] === 'string')) throw Error('Ficha inválida');
