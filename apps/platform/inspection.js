@@ -32,7 +32,9 @@ const origin = (draft, enabled) => !draft.date ? 'Sem registro'
 
 export function mountInspection(screen, route, userId, client, config, temporary) {
   const life = new AbortController();
-  const store = draftStore(userId);
+  let store;
+  const versions = new Map();
+  const conflict = 'O registro mudou em outra aba. Copie suas alterações e recarregue a ficha antes de continuar.';
   const code = route.split('/')[1];
   let saved;
   let cards;
@@ -42,15 +44,23 @@ export function mountInspection(screen, route, userId, client, config, temporary
     const form = root.querySelector('#evaluation');
     if (!form || !saved) return undefined;
     const values = Object.fromEntries(new FormData(form));
-    return Object.keys(values).some(k => values[k] !== saved[k]) ? {route,userId,values} : undefined;
+    return Object.keys(values).some(k => values[k] !== saved[k]) ? {route,userId,values,version:versions.get(code)} : undefined;
   }
   function clearButton(c) { return `<button class="secondary" data-clear="${c}">Limpar registro ${c}</button>`; }
   function draw() {
 
     const drafts = {};
     const invalid = [];
-    for (const id of codes) {
-      try { drafts[id] = store.read(id); } catch { invalid.push(id); }
+    try {
+      store = draftStore(userId);
+      for (const id of codes) {
+        const raw = store.snapshot(id);
+        versions.set(id, raw);
+        try { drafts[id] = store.read(id, raw); } catch { invalid.push(id); }
+      }
+    } catch {
+      root.innerHTML = '<h1>Rascunhos indisponíveis</h1><p role="alert">O navegador bloqueou o armazenamento. Confira as permissões e recarregue a página.</p>';
+      return;
     }
     if (invalid.length) {
       root.innerHTML = `<h1>Rascunho indisponível</h1><p role="alert">Confira as permissões de armazenamento do navegador ou limpe o registro afetado.</p>${invalid.map(clearButton).join(' ')}`;
@@ -66,7 +76,7 @@ export function mountInspection(screen, route, userId, client, config, temporary
     if (!card) {
       root.innerHTML = `<div class="intro"><h1>Inspeções</h1><p>Clínica ÁUREA · Modelo V03</p></div>
         <section class="panel"><h2>Resumo da inspeção</h2><p><strong>${completed} de 5 avaliados</strong> · ${5-completed} por concluir</p>
-        <progress value="${completed}" max="5" aria-label="Casos avaliados"></progress><p>${scopeText} · ${userId ? 'perfil atual' : 'visitante deste navegador'}</p>
+        <progress value="${completed}" max="5" aria-label="Casos avaliados"></progress><p>Rascunhos neste dispositivo · ${userId ? 'perfil atual' : 'visitante deste navegador'}</p>
         <div class="actions"><a class="button" href="#relatorios">Visualizar relatório</a><a href="${exploreLink('inspecoes')}">Abrir modelo 3D</a></div></section>
         <div class="case-grid">${cards.map(c => `<a class="case" href="#inspecoes/${c.codigo}">${image(c.codigo)}<div><small>${c.codigo} · ${escape(drafts[c.codigo].status)}</small><h3>${escape(c.nome_risco)}</h3><p>${escape(c.local)}</p><small>${origin(drafts[c.codigo], config && userId)}</small></div></a>`).join('')}</div>`;
       if (userId) root.prepend(mountSync({ userId, client, config, store, life, draw }));
@@ -75,16 +85,19 @@ export function mountInspection(screen, route, userId, client, config, temporary
     const d = drafts[code];
     root.innerHTML = `${back}<h1>${code} · ${escape(card.nome_risco)}</h1><div class="inspection-grid"><section class="panel">${image(code)}${documented(card)}
       <a class="button" id="locate" href="${exploreLink(route,code)}">Visualizar ${code} em 3D</a></section>
-      <form class="panel" id="evaluation"><h2>Avaliação do usuário</h2><p id="draft-origin">${d.date ? origin(d, config && userId) : scopeText}</p>
+      <form class="panel" id="evaluation"><h2>Avaliação do usuário</h2><p id="draft-origin">${origin(d, config && userId)}</p>
       <label>Status da avaliação<select name="status">${statuses.map(s => `<option ${s === d.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-      <label for="inspection-notes">Observações</label><textarea id="inspection-notes" name="notes" maxlength="4000">${escape(d.notes)}</textarea>
-      <label for="inspection-advice">Recomendação complementar</label><textarea id="inspection-advice" name="advice" maxlength="4000">${escape(d.advice)}</textarea>
+      <label for="inspection-notes">Observações</label><textarea id="inspection-notes" name="notes" maxlength="4000"></textarea>
+      <label for="inspection-advice">Recomendação complementar</label><textarea id="inspection-advice" name="advice" maxlength="4000"></textarea>
       <p id="record-date">${dateText(d.date)}</p><div class="actions"><button>Salvar rascunho</button><a href="#relatorios">Ver relatório</a></div>
       <p role="status" id="save-message"></p></form></div>
       ${d.date ? clearButton(code) : ''}`;
     const form = root.querySelector('form');
+    form.elements.notes.value = d.notes;
+    form.elements.advice.value = d.advice;
     saved = d;
     if (temporary?.route === route && temporary.userId === userId) {
+      versions.set(code, temporary.version);
       for (const [name,value] of Object.entries(temporary.values)) form.elements.namedItem(name).value = value;
       root.querySelector('#save-message').textContent = 'Edição retomada. As alterações ainda não foram salvas.';
       temporary = undefined;
@@ -108,12 +121,15 @@ export function mountInspection(screen, route, userId, client, config, temporary
     form.onsubmit = event => {
       event.preventDefault();
       const data = Object.fromEntries(new FormData(form));
-      data.date = new Date().toISOString();
       try {
-        store.save(code, { status: data.status, notes: data.notes, advice: data.advice });
-        saved = data;
+        if (store.snapshot(code) !== versions.get(code)) {
+          root.querySelector('#save-message').textContent = conflict;
+          return;
+        }
+        saved = store.save(code, data);
+        versions.set(code, JSON.stringify(saved));
         root.querySelector("#draft-origin").textContent = config && userId ? "Local · sincronização pendente" : scopeText;
-        root.querySelector('#record-date').textContent = dateText(data.date);
+        root.querySelector('#record-date').textContent = dateText(saved.date);
         root.querySelector('#save-message').textContent = scopeText;
         if (!root.querySelector('[data-clear]')) root.insertAdjacentHTML('beforeend', clearButton(code));
       } catch { root.querySelector('#save-message').textContent = 'Falha ao salvar. Confira o armazenamento do navegador.'; }
@@ -123,7 +139,15 @@ export function mountInspection(screen, route, userId, client, config, temporary
   root.onclick = event => {
     const id = event.target.closest('[data-clear]')?.dataset.clear;
     if (!codes.includes(id) || !confirm(`Limpar o registro local de ${id}?`)) return;
-    try { store.clear(id); draw(); } catch { alert('O navegador bloqueou o armazenamento.'); }
+    try {
+      if (store.snapshot(id) !== versions.get(id)) {
+        const message = root.querySelector('#save-message, [role="alert"]');
+        message.textContent = conflict;
+        return;
+      }
+      store.clear(id);
+      draw();
+    } catch { alert('O navegador bloqueou o armazenamento.'); }
   };
   root.innerHTML = '<p role="status">Carregando fichas oficiais…</p>';
   Promise.all(codes.map(async id => {
