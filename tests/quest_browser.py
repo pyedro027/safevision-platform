@@ -48,8 +48,13 @@ def wait_frames(frame):
     frame.wait_for_function("window.__tourDebug?.xrActive && window.__tourDebug?.scene.activeCamera.rigCameras.length===2",
                             timeout=30000)
 
+class TestServer(http.server.ThreadingHTTPServer):
+    # Windows can refuse simultaneous module requests with Python's backlog of 5.
+    # Keep the same HTTP handler, XR assertions, timeouts and failure behavior.
+    request_queue_size = 64
+
 def start_server(root):
-    server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory=str(root)))
+    server=TestServer(("127.0.0.1",0),functools.partial(Handler,directory=str(root)))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     return server,f"http://127.0.0.1:{server.server_port}"
 
