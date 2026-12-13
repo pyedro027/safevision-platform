@@ -114,8 +114,9 @@ function account() {
 }
 
 function render() {
+  // A legacy skip link must not suppress rendering when the session changes.
+  if (location.hash === '#conteudo') history.replaceState(null, '', '#' + (displayedHash || 'inicio'));
   const hash = location.hash.slice(1);
-  if (hash === 'conteudo') return;
   const module = hash.split(/[/?]/)[0];
   const inspection = ['inspecoes', 'relatorios'].includes(module);
   const route = inspection || module === 'projetos' || module === 'explorar' ? module : routes.has(hash) ? hash : 'inicio';
@@ -331,18 +332,25 @@ function confirmation(project) {
   dialog.querySelector('[data-action="close"]').focus();
 }
 
+function setPasswordVisibility(control, show) {
+  control.form.elements.namedItem('password').type = show ? 'text' : 'password';
+  control.textContent = show ? 'Ocultar' : 'Mostrar';
+  control.setAttribute('aria-pressed', String(show));
+}
+
 document.body.addEventListener('click', async event => {
+  if (event.target.closest('.skip[href="#conteudo"]')) {
+    event.preventDefault();
+    document.getElementById('conteudo').focus();
+    return;
+  }
   const control = event.target.closest('[data-action]');
   if (event.target.closest('a[href="#conta"]')) destination = privateRoute.test(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
   if (!control) return;
   const action = control.dataset.action;
   if (action === 'create-account') { state.accountMode = 'signup'; return; }
   if (action === 'show-password') {
-    const input = document.getElementById('auth-password');
-    const show = input.type === 'password';
-    input.type = show ? 'text' : 'password';
-    control.textContent = show ? 'Ocultar' : 'Mostrar';
-    control.setAttribute('aria-pressed',String(show));
+    setPasswordVisibility(control, control.getAttribute('aria-pressed') !== 'true');
     return;
   }
   if (action === 'verify') { location.reload(); return; }
@@ -485,7 +493,12 @@ document.body.addEventListener('submit', async event => {
     control.disabled = false;
     control.textContent = originalLabel;
     form.removeAttribute('aria-busy');
-    for (const input of form.querySelectorAll('[type=password]')) input.value = '';
+    const password = form.elements.namedItem('password');
+    if (password) {
+      password.value = '';
+      const toggle = form.querySelector('[data-action="show-password"]');
+      if (toggle) setPasswordVisibility(toggle, false);
+    }
   }
 });
 
@@ -494,7 +507,7 @@ addEventListener('beforeunload', event => {
 });
 addEventListener('hashchange', () => {
   if (dialog.open) dialog.close();
-  if (location.hash !== '#conteudo') render();
+  render();
 });
 
 try {
