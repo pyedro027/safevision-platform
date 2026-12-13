@@ -1,5 +1,11 @@
 # Continuidade para o próximo agente
 
+## Estabilização e auditoria · 13/12/2026
+
+Leia primeiro [o parecer e os 30 critérios](AUDITORIA_FINAL.md), [os defeitos](RELATORIO_DE_BUGS.md), [as regressões](REGRESSION_TESTS.md) e [as medidas](PERFORMANCE_FINAL.md). A branch `maintenance/final-qa-stabilization` parte de `8f58216`. O [PR #16](https://github.com/pyedro027/safevision-platform/pull/16) é rascunho sobre a branch do PR #15. A [prévia isolada do código](https://safevision-platform-eyxmdtqvo-pyedros-projects.vercel.app/) usa o modo visitante. O código da aplicação está em `7ea1e60`. Os commits posteriores desta revisão contêm exclusivamente testes e documentação.
+
+O proprietário confirmou previamente o funcionamento físico da [Recovery](https://safevision-quest2-recovery.vercel.app/vr/index.html). Isso atualiza a pendência histórica de 02/12 apenas para aquela implantação. A nova candidata passou na emulação. Não promover nem substituir ambientes. Primeiro conferir o SHA do PR, o modo de contas da prévia e os aliases. Repetir no Quest físico o roteiro dedicado e validar Auth com identidades autorizadas em ambiente isolado antes de uma decisão de publicação. As pranchas continuam locais, a sincronização de inspeções está desligada e a migração 20261122003740 permanece local. Não atualizar Babylon nem expor documentos ou logs privados.
+
 ## Recuperação WebXR e arquivos-base · 02/12/2026
 
 Use [o candidato de recuperação](https://safevision-quest2-recovery.vercel.app/vr/index.html), commit publicado `06fda251e1ba29c9cc03ae538827164671eab5dc`. A V03 publicada no Sites apresentou imagem no Quest 2 físico. O primeiro candidato `3836a7c` apresentou preto nos dois olhos apesar do render registrado. O candidato de recuperação aplica as opções da camada da V03 e mantém o GLB, o painel e os controles atuais. O teste de piso e cubos compartilha o caminho XR. O Quest físico ainda precisa confirmar imagem, navegação sentada, menu e reentrada.

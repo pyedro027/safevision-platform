@@ -8,12 +8,13 @@ const fields = ['status','notes','advice'];
 export function draftStore(userId, storage = localStorage) {
   const legacy = code => `safevision:inspection:v1:${userId || 'guest'}:${model}:${code}`;
   const key = code => legacy(code).replace(':v1:', ':v2:');
-  function read(code) {
-    const current = storage.getItem(key(code));
-    const raw = current ?? storage.getItem(legacy(code));
+  function snapshot(code) {
+    return storage.getItem(key(code)) ?? storage.getItem(legacy(code));
+  }
+  function read(code, raw = snapshot(code)) {
     if (raw === null) return blank;
     const row = JSON.parse(raw);
-    if (current !== null && row === null) return blank;
+    if (row === null && storage.getItem(key(code)) !== null) return blank;
     validate(row);
     return row;
   }
@@ -26,7 +27,7 @@ export function draftStore(userId, storage = localStorage) {
     return JSON.parse(storage.getItem(key(code) + ':backup') || '[]');
   }
   return {
-    read, write, backups,
+    read, write, backups, snapshot,
     save(code, values) {
       const previous = read(code);
       return write(code, { ...previous, ...values, date: new Date().toISOString(), pending: true });

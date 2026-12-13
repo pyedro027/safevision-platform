@@ -20,7 +20,7 @@ export function projectOverview() {
 
 export function clinicPage() {
   const documents = hasDemoDocuments();
-  return `<header class="clinic-cover"><img src="./clinica/assets/recepcao.png" alt="Recepção da Clínica ÁUREA"><div><small>Vila Velha · Espírito Santo</small><h1>Clínica ÁUREA</h1><p>Projeto de odontologia e estética</p></div></header>${projectFacts}
+  return `<header class="clinic-cover"><img src="./media/recepcao.webp" alt="Recepção da Clínica ÁUREA"><div><small>Vila Velha · Espírito Santo</small><h1>Clínica ÁUREA</h1><p>Projeto de odontologia e estética</p></div></header>${projectFacts}
     <div class="actions clinic-actions">${documents ? '<button class="secondary" type="button" data-clinic-docs>Arquivos-base</button>' : ''}<a class="button" href="${exploreLink('aurea')}">Explorar a clínica em 3D</a><a href="#inspecoes">Registrar inspeção</a><a href="#studio">Preparar no Studio →</a></div>
     ${documents ? `<section class="panel" id="clinic-documents" aria-labelledby="clinic-documents-title"><h2 id="clinic-documents-title" tabindex="-1">Arquivos-base do projeto</h2>
       <p>Documentação derivada da Clínica ÁUREA V03, verificada contra o inventário da Etapa 6.</p>

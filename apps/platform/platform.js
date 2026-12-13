@@ -114,8 +114,9 @@ function account() {
 }
 
 function render() {
+  // A legacy skip link must not suppress rendering when the session changes.
+  if (location.hash === '#conteudo') history.replaceState(null, '', '#' + (displayedHash || 'inicio'));
   const hash = location.hash.slice(1);
-  if (hash === 'conteudo') return;
   const module = hash.split(/[/?]/)[0];
   const inspection = ['inspecoes', 'relatorios'].includes(module);
   const route = inspection || module === 'projetos' || module === 'explorar' ? module : routes.has(hash) ? hash : 'inicio';
@@ -183,7 +184,7 @@ function render() {
       }
     }
   }
-  if (route === 'conta') screen.innerHTML = '<div class="account-layout accounts-v2"><div>' + account() + '</div><aside class="account-art"><img src="./clinica/assets/recepcao.png" alt="Recepção da Clínica ÁUREA"><a href="#aurea">Explorar a Clínica ÁUREA →</a></aside></div>';
+  if (route === 'conta') screen.innerHTML = '<div class="account-layout accounts-v2"><div>' + account() + '</div><aside class="account-art"><img src="./media/recepcao.webp" alt="Recepção da Clínica ÁUREA"><a href="#aurea">Explorar a Clínica ÁUREA →</a></aside></div>';
   if (route === 'aurea') {
     screen.innerHTML = clinicPage();
     bindClinicDocuments(screen);
@@ -331,18 +332,25 @@ function confirmation(project) {
   dialog.querySelector('[data-action="close"]').focus();
 }
 
+function setPasswordVisibility(control, show) {
+  control.form.elements.namedItem('password').type = show ? 'text' : 'password';
+  control.textContent = show ? 'Ocultar' : 'Mostrar';
+  control.setAttribute('aria-pressed', String(show));
+}
+
 document.body.addEventListener('click', async event => {
+  if (event.target.closest('.skip[href="#conteudo"]')) {
+    event.preventDefault();
+    document.getElementById('conteudo').focus();
+    return;
+  }
   const control = event.target.closest('[data-action]');
   if (event.target.closest('a[href="#conta"]')) destination = privateRoute.test(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
   if (!control) return;
   const action = control.dataset.action;
   if (action === 'create-account') { state.accountMode = 'signup'; return; }
   if (action === 'show-password') {
-    const input = document.getElementById('auth-password');
-    const show = input.type === 'password';
-    input.type = show ? 'text' : 'password';
-    control.textContent = show ? 'Ocultar' : 'Mostrar';
-    control.setAttribute('aria-pressed',String(show));
+    setPasswordVisibility(control, control.getAttribute('aria-pressed') !== 'true');
     return;
   }
   if (action === 'verify') { location.reload(); return; }
@@ -485,7 +493,12 @@ document.body.addEventListener('submit', async event => {
     control.disabled = false;
     control.textContent = originalLabel;
     form.removeAttribute('aria-busy');
-    for (const input of form.querySelectorAll('[type=password]')) input.value = '';
+    const password = form.elements.namedItem('password');
+    if (password) {
+      password.value = '';
+      const toggle = form.querySelector('[data-action="show-password"]');
+      if (toggle) setPasswordVisibility(toggle, false);
+    }
   }
 });
 
@@ -494,14 +507,29 @@ addEventListener('beforeunload', event => {
 });
 addEventListener('hashchange', () => {
   if (dialog.open) dialog.close();
-  if (location.hash !== '#conteudo') render();
+  render();
 });
 
+function loadAccountSdk() {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = './vendor/supabase.js';
+    const timer = setTimeout(() => {
+      script.remove();
+      reject(new Error('Tempo de inicialização excedido.'));
+    }, 15000);
+    script.onload = () => { clearTimeout(timer); resolve(); };
+    script.onerror = () => { clearTimeout(timer); reject(new Error('Serviço de contas indisponível.')); };
+    document.head.append(script);
+  });
+}
+
 try {
-  const response = await fetch('./config.json', { cache: 'no-store' });
+  const response = await fetch('./config.json', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error('Configuração indisponível.');
   const config = await response.json();
   if (config.url && config.key) {
+    await loadAccountSdk();
     state.config = config;
     if (config.inspectionSync === true && ['127.0.0.1','localhost'].includes(new URL(config.url).hostname)) state.inspectionConfig = config;
     state.client = window.supabase.createClient(config.url, config.key, {

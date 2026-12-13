@@ -40,7 +40,7 @@ const template = `<div class="studio" aria-live="off">
       </div>
     </section>
     <article class="studio-demo">
-      <img src="./clinica/assets/recepcao.png" alt="Recepção da Clínica ÁUREA">
+      <img src="./media/recepcao.webp" alt="Recepção da Clínica ÁUREA">
       <div class="studio-demo-copy">
         <h2>Clínica ÁUREA</h2>
         <p>Explore o modelo existente e seus cinco casos de inspeção. A conversão de plantas externas ainda não está disponível.</p>
@@ -69,7 +69,7 @@ const template = `<div class="studio" aria-live="off">
           <a href="#inicio">Voltar ao dashboard</a>
         </div>
       </div>
-      <img src="./clinica/assets/recepcao.png" alt="Recepção da Clínica ÁUREA">
+      <img src="./media/recepcao.webp" alt="Recepção da Clínica ÁUREA">
     </div>
     <h3>Casos de inspeção</h3>
     <ul class="studio-cases">${cases.map((name, index) => `<li><button type="button" class="secondary" data-studio-action="risk" data-code="${riskCode(index)}"><strong>${riskCode(index)}</strong> ${name}</button></li>`).join('')}</ul>
@@ -102,6 +102,7 @@ export function mountStudio(screen) {
   const status = find('.studio-load-status');
   let files = [];
   let validation = 0;
+  let documents;
   let authorizedFiles = false;
   let run;
   let clinic;
@@ -149,6 +150,7 @@ export function mountStudio(screen) {
   }
 
   async function validateSelection() {
+    documents?.abort();
     const selection = files;
     const revision = ++validation;
     authorizedFiles = false;
@@ -182,19 +184,26 @@ export function mountStudio(screen) {
   async function useDemoFiles(button) {
     button.disabled = true;
     const baseline = validation;
+    const task = new AbortController();
+    documents = task;
+    const signal = AbortSignal.any([task.signal, AbortSignal.timeout(20000)]);
     message('Carregando os arquivos-base da Clínica ÁUREA…');
     try {
       const bundled = await Promise.all(demoFiles.map(async entry => {
-        const response = await fetch(demoFileUrl(entry));
+        const response = await fetch(demoFileUrl(entry), { signal });
         if (!response.ok) throw new Error('PDF indisponível');
         return new File([await response.blob()], entry.name, {type:'application/pdf'});
       }));
-      if (baseline !== validation || !button.isConnected) return;
+      if (task.signal.aborted || baseline !== validation || !button.isConnected) return;
       files = bundled;
       await validateSelection();
     } catch {
-      message('Os arquivos-base estão indisponíveis. Tente novamente ou selecione os PDFs oficiais.');
+      if (!task.signal.aborted && baseline === validation && button.isConnected) {
+        message('Os arquivos-base estão indisponíveis. Tente novamente ou selecione os PDFs oficiais.');
+      }
     } finally {
+      task.abort();
+      if (documents === task) documents = undefined;
       button.disabled = false;
     }
   }
@@ -236,6 +245,7 @@ export function mountStudio(screen) {
 
   async function start(mode) {
     if (mode === 'import' && !authorizedFiles) return;
+    documents?.abort();
     currentMode = mode;
     const controller = new AbortController();
     run = controller;
@@ -336,6 +346,7 @@ export function mountStudio(screen) {
   });
   return {open:openViewer,back:returnFromViewer,get prepared(){return clinicReady;},dispose() {
     bar.dispose();
+    documents?.abort();
     validation++;
     releaseClinic();
   }};

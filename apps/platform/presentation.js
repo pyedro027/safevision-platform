@@ -31,7 +31,7 @@ export function showPresentation(screen) {
   const intro = current === 0;
   const end = current === steps.length + 1;
   const [label,title,description,photo,action,dest] = steps[current-1] || [];
-  const path = photo === 'recepcao' || intro || end ? './clinica/assets/recepcao.png' : './media/'+photo;
+  const path = photo === 'recepcao' || intro || end ? './media/recepcao.webp' : './media/'+photo;
   const image = photo || intro || end ? '<img src="'+path+'" alt="Vista do projeto demonstrativo da Clínica ÁUREA">' : '';
   screen.innerHTML = `<section class="guide">
     <div class="guide-head"><span>SAFEVISION Platform V1</span><button class="secondary" data-guide="exit">Encerrar apresentação</button></div>
